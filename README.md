@@ -27,22 +27,23 @@ Both datasets were explored to understand:<br>
 
 The datasets were cleaned by:<br>
 - handling missing values<br>
-- fixing data types<br>
+- fixing data types (including converting "tbd" user review values to NaN)<br>
 - standardizing game titles<br>
 - removing unnecessary columns<br>
 
 Game titles were normalized using:<br>
 - lowercase conversion<br>
-- whitespace stripping<br>
+- punctuation removal<br>
+- whitespace collapsing<br>
 to improve matching between datasets.<br>
+
+A fuzzy-matching pass (using rapidfuzz) was run on unmatched titles to detect near-duplicate names caused by typos and inconsistent spellings (e.g. "pokmon" vs "pokemon", "viva piata" vs "viva pinata"). Confirmed matches were resolved with a manual alias dictionary applied before merging.<br>
 
 3. Data Integration
 
-The datasets were merged using a generated name_key.<br>
+Each dataset was first summarized independently — aggregating to one row per game (max critic score, max user review, summed sales across platform releases) — before merging on a generated name_key.<br>
 
-Since some games appeared multiple times across different platforms, duplicate handling was necessary.<br>
-
-A quality-driven approach was used by keeping the version with the highest critic score for each game.<br>
+This summarize-then-merge order was a deliberate fix: merging the raw, un-aggregated datasets directly produced a many-to-many join, since both datasets contained multiple rows per game across different platforms. This silently inflated sales figures (e.g. a game's sales being double-counted). Aggregating each dataset first, then merging the two summaries, avoids this issue and ensures one accurate row per game.<br>
 
 ### Analysis Performed
 
@@ -51,36 +52,44 @@ The analysis focused on answering the main business question:<br>
 Do highly rated games achieve better sales?<br>
 
 The project included:<br>
-- sales analysis by platform<br>
 - sales analysis by genre<br>
 - global statistical analysis using NumPy<br>
 - trend analysis over years<br>
-- correlation analysis between ratings and sales<br>
+- correlation analysis between critic score, user review, and sales<br>
 
 
 ### Visualizations
 
 The following visualizations were created using Matplotlib and Seaborn:<br>
 
-- Scatter Plot
-- Bar Charts
-- Line Charts
-- Heatmap
-- Box Plot
+- Scatter Plot (critic score vs total sales)
+- Bar Charts (top 10 games by sales, total sales by genre)
+- Line Chart (average sales and average critic score over time)
+- Heatmap (correlation between meta_score, user_review, and total_sales)
+- Box Plot (sales distribution by genre)
 
 Each visualization was designed to answer a specific business question rather than only presenting data visually.<br>
 
 
 ### Key Insights
-- Higher-rated games tend to achieve better sales, but the relationship is relatively weak.<br>
-- Some games achieved massive sales despite average ratings.<br>
-- Sales performance varies across platforms and genres.<br>
-- The gaming industry expanded significantly over time.
+- Critic score and sales show a weak positive correlation (r ≈ 0.30) — quality matters, but explains only a small portion of commercial success.<br>
+- Some games achieved massive sales despite average critic scores (e.g. Wii Play, likely driven by hardware bundling rather than game quality), while other critically acclaimed games (GTA IV, Call of Duty, Halo 3) succeeded commercially alongside high reviews.<br>
+- Genre matters more consistently than critic score: Racing/Driving and Sports show the highest average sales among large-sample genres, while RPG, Strategy, and Adventure consistently underperform.<br>
+- Genres carry distinct risk profiles: Action, Sports, and Racing/Driving have wide sales variance with rare blockbuster outliers (high-risk, high-reward), while Strategy, Adventure, and RPG show tight, low, predictable sales distributions (low-risk, low-reward).<br>
+- Sales are heavily right-skewed — the median game sells far less than the average, since a small number of breakout hits inflate the mean.<br>
+- Within the dataset's available range (2004–2008), average critic scores stayed roughly flat while average sales per game and release volume both grew substantially, suggesting market expansion — not improving quality — drove industry growth in this period.<br>
+
+### Limitations
+- video_games.csv only covers releases from 2004–2008, so year-over-year trends are limited to this window and cannot be generalized to later eras of gaming.<br>
+- Some genre categories (e.g. "Educational") have very small sample sizes and should not be treated as statistically reliable trends.<br>
+- A small number of titles (~31 unmatched after cleaning) could not be confidently matched between datasets and were excluded from the merged analysis.<br>
 
 ### Tech Stack
 - Language: Python
 
 - Data Manipulation: pandas, numpy
+
+- Fuzzy Matching: rapidfuzz
 
 - Data Visualization: matplotlib, seaborn
 
@@ -88,7 +97,7 @@ Each visualization was designed to answer a specific business question rather th
 ### How to Run the Project
 1. Clone the repository to your local machine.
 
-2. Ensure you have Jupyter Notebook installed, along with the required libraries (pip install pandas numpy matplotlib seaborn).
+2. Ensure you have Jupyter Notebook installed, along with the required libraries (pip install pandas numpy matplotlib seaborn rapidfuzz).
 
 3. Place all_games.csv and video_games.csv in the same directory as the notebook.
 
@@ -97,4 +106,4 @@ Each visualization was designed to answer a specific business question rather th
 
 Author: [Nada Elsayed]
 
-Date: [May 7, 2026 ]
+Date: [May 7, 2026]
